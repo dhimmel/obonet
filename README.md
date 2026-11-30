@@ -128,7 +128,7 @@ Some development commands:
 
 ```bash
 # install dependencies
-uv sync --extra dev
+uv sync
 
 # install git hooks
 uv run prek install

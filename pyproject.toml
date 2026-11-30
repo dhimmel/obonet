@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77.0", "wheel", "setuptools_scm[toml]>=6.2"]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools_scm]
@@ -42,17 +42,19 @@ Tracker = "https://github.com/dhimmel/obonet/issues"
 [project.scripts]
 obonet = "obonet.cli:main"
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
-    "mypy==2.1.0",
+    "mypy==2.4.1",
     "prek>=0.5.12",
     "pytest>=9.2",
+    "types-networkx",
 ]
 
 [tool.setuptools]
 packages = ["obonet"]
-zip-safe = false
-include-package-data = true
+
+[tool.setuptools.package-data]
+obonet = ["py.typed"]
 
 [tool.ruff]
 target-version = "py311"
@@ -76,16 +78,3 @@ select = [
 [tool.mypy]
 python_version = "3.11"
 strict = true
-disallow_untyped_decorators = false
-
-
-[[tool.mypy.overrides]]
-module = [
-    "networkx",
-    "networkx.*",
-    "pytest",
-    "pytest.*",
-    "_pytest",
-    "_pytest.*",
-]
-ignore_missing_imports = true
