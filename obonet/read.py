@@ -50,7 +50,9 @@ def read_obo(
         header["name"] = header.get("ontology")
     if "name" not in header:
         logging.warning("name and ontology keys are both missing")
-    graph = networkx.MultiDiGraph(typedefs=typedefs, instances=instances, **header)
+    graph: networkx.MultiDiGraph[str] = networkx.MultiDiGraph(
+        typedefs=typedefs, instances=instances, **header
+    )
 
     edge_tuples = []
 
