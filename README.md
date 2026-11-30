@@ -76,6 +76,8 @@ OBO files can also be converted to NetworkX node-link JSON from the command line
 uvx obonet tests/data/taxrank.obo --include-clauses --output=taxrank.json
 ```
 
+In an environment where `obonet` is installed, `python -m obonet` runs the same command.
+
 ## Comparison
 
 This package specializes in reading OBO files into a `networkx.MultiDiGraph`.
@@ -112,7 +114,7 @@ pip install obonet
 However, if you'd like to install the most recent version from GitHub, use:
 
 ```sh
-pip install git+https://github.com/dhimmel/obonet.git#egg=obonet
+pip install git+https://github.com/dhimmel/obonet.git
 ```
 
 ## Contributing
@@ -127,7 +129,7 @@ Currently, only reading OBO files is supported.
 Some development commands:
 
 ```bash
-# install dependencies
+# install the package and its dev dependency group
 uv sync
 
 # install git hooks
