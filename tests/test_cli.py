@@ -13,6 +13,7 @@ def test_cli_stdout(capsys: Any) -> None:
     captured = capsys.readouterr()
     assert '"directed": true' in captured.out
     assert '"multigraph": true' in captured.out
+    assert '"edges": [' in captured.out
     assert '"TAXRANK:0000060"' in captured.out
     assert '"taxonomic_rank"' in captured.out
 

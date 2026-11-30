@@ -62,7 +62,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         ignore_obsolete=not args.include_obsolete,
         include_clauses=args.include_clauses,
     )
-    data = json_graph.node_link_data(graph)
+    # networkx 3.6 made "edges" the default key,
+    # so passing it explicitly keeps the output stable and avoids a FutureWarning on networkx 3.4 and 3.5.
+    data = json_graph.node_link_data(graph, edges="edges")
     write_json(data, args.output, indent=args.indent)
 
 
