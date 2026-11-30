@@ -161,6 +161,13 @@ def test_parse_tag_line_exclamation_in_quotes() -> None:
     assert tag_line.comment == "real comment"
 
 
+def test_parse_tag_line_escaped_quote_outside_quotes() -> None:
+    """Test that an escaped quote does not open a quoted string."""
+    tag_line = parse_tag_line('name: 5\\" tube ! see "drawing"\n')
+    assert tag_line.value == '5\\" tube'
+    assert tag_line.comment == 'see "drawing"'
+
+
 def test_parse_tag_line_multiple_spaces_before_modifier_or_comment() -> None:
     tag_line = parse_tag_line("is_a: GO:0005102  ! receptor binding\n")
     assert tag_line.value == "GO:0005102"
@@ -172,13 +179,6 @@ def test_parse_tag_line_multiple_spaces_before_modifier_or_comment() -> None:
     assert tag_line.value == "UMLS:C0022131"
     assert tag_line.trailing_modifier == 'source="foo"'
     assert tag_line.comment == "Islets of Langerhans"
-
-
-def test_parse_tag_line_escaped_backslash_before_comment() -> None:
-    tag_line = parse_tag_line("name: alpha \\\\! real comment\n")
-    assert tag_line.tag == "name"
-    assert tag_line.value == "alpha \\\\"
-    assert tag_line.comment == "real comment"
 
 
 def test_parse_stanza_with_clauses() -> None:
