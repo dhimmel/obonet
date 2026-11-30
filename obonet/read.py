@@ -5,7 +5,7 @@ import logging
 import re
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 import networkx
 
@@ -21,42 +21,36 @@ def read_obo(
     include_clauses: bool = False,
 ) -> networkx.MultiDiGraph[str]:
     """
-    Return a networkx.MultiDiGraph of the ontology serialized by the
-    specified path or file.
+    Return a `networkx.MultiDiGraph` of the ontology serialized by the specified path or file.
 
-    This function attempts to follow the specifications provided at:
-    http://owlcollab.github.io/oboformat/doc/obo-syntax.html
+    This function attempts to follow the specification at
+    <http://owlcollab.github.io/oboformat/doc/obo-syntax.html>.
 
-    Parameters
-    ==========
-    path_or_file : str or file
-        Path, URL, or open file object. If path or URL, compression is
-        inferred from the file extension.
-    ignore_obsolete : boolean
-        When true (default), terms that are marked 'is_obsolete' will
-        not be added to the graph.
-    encoding : str or None
-        The character set encoding to use for path_or_file when path_or_file
-        is a path/URL. Set to None for platform-dependent locale default.
-    include_clauses : boolean
-        When true, include full parsed OBO clauses under the "_clauses" key.
+    Parameters:
+    - `path_or_file`: path, URL, or open file object.
+      For a path or URL, compression is inferred from the file extension.
+    - `ignore_obsolete`: when true (default),
+      terms marked `is_obsolete` are not added to the graph.
+    - `encoding`: the character set encoding of `path_or_file` when it is a path or URL.
+      Set to `None` for the platform-dependent locale default.
+    - `include_clauses`: when true,
+      include the full parsed OBO clauses under the `_clauses` key.
     """
     with open_read_file(path_or_file, encoding=encoding) as obo_file:
-        typedefs, terms, instances, header = get_sections(
-            obo_file, include_clauses=include_clauses
-        )
+        sections = get_sections(obo_file, include_clauses=include_clauses)
 
+    header = sections.header
     if "ontology" in header:
         header["name"] = header.get("ontology")
     if "name" not in header:
-        logging.warning("name and ontology keys are both missing")
+        logger.warning("name and ontology keys are both missing")
     graph: networkx.MultiDiGraph[str] = networkx.MultiDiGraph(
-        typedefs=typedefs, instances=instances, **header
+        typedefs=sections.typedefs, instances=sections.instances, **header
     )
 
     edge_tuples = []
 
-    for term in terms:
+    for term in sections.terms:
         is_obsolete = term.get("is_obsolete", "false") == "true"
         if ignore_obsolete and is_obsolete:
             continue
@@ -78,17 +72,24 @@ def read_obo(
     return graph
 
 
+class OboSections(NamedTuple):
+    """
+    Parsed stanzas of an OBO file.
+    `typedefs`, `terms`, and `instances` contain a dictionary per stanza.
+    """
+
+    typedefs: list[dict[str, Any]]
+    terms: list[dict[str, Any]]
+    instances: list[dict[str, Any]]
+    header: dict[str, Any]
+
+
 def get_sections(
     lines: Iterator[str],
     include_clauses: bool = False,
-) -> tuple[
-    list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]
-]:
+) -> OboSections:
     """
-    Separates an obo file into stanzas and process.
-    Returns (typedefs, terms, instances, header) tuples
-    where `typedefs`, `terms`, and `instances` are lists of
-    dictionaries and `header` is a dictionary.
+    Separate the lines of an OBO file into stanzas and parse them.
     """
     typedefs, terms, instances = [], [], []
     header = None
@@ -120,7 +121,7 @@ def get_sections(
     if header is None:
         logger.warning("got no header information")
         header = {}
-    return typedefs, terms, instances, header
+    return OboSections(typedefs, terms, instances, header)
 
 
 # regular expression to parse key-value pair lines.
@@ -150,7 +151,7 @@ tag_line_pattern = re.compile(
 class TagLine:
     """
     Parsed components of a single OBO tag line.
-    trailing_modifier and comment are None when absent from the line.
+    `trailing_modifier` and `comment` are `None` when absent from the line.
     """
 
     tag: str
@@ -161,8 +162,7 @@ class TagLine:
 
 def parse_tag_line(line: str) -> TagLine:
     """
-    Take a line representing a single tag-value pair and parse
-    the line into a TagLine(tag, value, trailing_modifier, comment).
+    Parse a line representing a single tag-value pair into a `TagLine`.
     """
     match = re.match(tag_line_pattern, line)
     if match is None:
@@ -190,7 +190,7 @@ def parse_stanza(
     include_clauses: bool = False,
 ) -> dict[str, Any]:
     """
-    Returns a dictionary representation of a stanza.
+    Return a dictionary representation of a stanza.
     """
     stanza: dict[str, Any] = {}
     clauses: dict[str, list[dict[str, str | None]]] = {}

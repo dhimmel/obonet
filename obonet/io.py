@@ -17,14 +17,17 @@ PathType = str | os.PathLike[str] | TextIO
 # https://github.com/dhimmel/obonet/issues/34
 USER_AGENT = "Mozilla/5.0 (compatible; obonet)"
 
+logger = logging.getLogger(__name__)
+
 
 def open_read_file(path: PathType, encoding: str | None = None) -> TextIO:
     """
-    Return a file object from the path. Automatically detects and supports
-    URLs and compression. If path is pathlike, it's converted to a string.
-    If path is not a string nor pathlike, it's passed through without
-    modification. Use encoding to set the text character set encoding.
-    Use `encoding=None` to use the platform-dependent default locale encoding.
+    Return a file object from the path.
+    Automatically detects and supports URLs and compression.
+    If `path` is pathlike, it's converted to a string.
+    If `path` is neither a string nor pathlike, it's passed through without modification.
+    Use `encoding` to set the text character set encoding,
+    or `encoding=None` to use the platform-dependent default locale encoding.
     """
     # Convert pathlike objects to string paths
     if isinstance(path, os.PathLike):
@@ -42,10 +45,10 @@ def open_read_file(path: PathType, encoding: str | None = None) -> TextIO:
         request = Request(path, headers={"User-Agent": USER_AGENT})
         with urlopen(request) as response:
             content = response.read()
-        if opener == io.open:
+        if opener is open:
             if not encoding:
                 encoding = response.headers.get_content_charset(failobj="utf-8")
-            logging.info(f"Will decode content from {path} using {encoding} charset.")
+            logger.info("Will decode content from %s using %s charset.", path, encoding)
             text = content.decode(encoding)
             return io.StringIO(text)
         compressed_bytes = io.BytesIO(content)
@@ -68,7 +71,7 @@ def get_opener(filename: str) -> Callable[..., TextIO]:
     """
     _type, compression = mimetypes.guess_type(filename)
     if compression is None:
-        opener = io.open
+        opener = open
     else:
         module = compression_to_module[compression]
         opener = importlib.import_module(module).open

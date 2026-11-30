@@ -1,9 +1,10 @@
 import pathlib
+from collections.abc import Callable
 
 import pytest
 
 import obonet
-from obonet.read import parse_stanza, parse_tag_line, term_tag_singularity
+from obonet.read import TagLine, parse_stanza, parse_tag_line, term_tag_singularity
 
 data_dir = pathlib.Path(__file__).parent.joinpath("data")
 
@@ -19,36 +20,52 @@ def test_read_taxrank_file() -> None:
     assert "NCBITaxon:kingdom" in taxrank.nodes["TAXRANK:0000017"]["xref"]
 
 
-@pytest.mark.parametrize("extension", ["", ".gz", ".bz2", ".xz"])
-@pytest.mark.parametrize("pathlike", [False, True])
-def test_read_taxrank_path(extension: str, pathlike: bool) -> None:
+compression_extensions = [
+    pytest.param("", id="uncompressed"),
+    pytest.param(".gz", id="gzip"),
+    pytest.param(".bz2", id="bzip2"),
+    pytest.param(".xz", id="xz"),
+]
+
+
+@pytest.mark.parametrize("extension", compression_extensions)
+@pytest.mark.parametrize(
+    "path_type",
+    [
+        pytest.param(str, id="str"),
+        pytest.param(pathlib.Path, id="pathlib"),
+    ],
+)
+def test_read_taxrank_path(
+    extension: str, path_type: Callable[[pathlib.Path], str | pathlib.Path]
+) -> None:
     """
-    Test reading the taxrank ontology OBO file from paths. Includes reading
-    compressed paths.
+    Test reading the taxrank ontology OBO file from paths,
+    including compressed paths.
     """
-    path: str | pathlib.Path = data_dir.joinpath(f"taxrank.obo{extension}")
-    if not pathlike:
-        path = str(path)
+    path = path_type(data_dir.joinpath(f"taxrank.obo{extension}"))
     taxrank = obonet.read_obo(path)
     assert len(taxrank) == 61
 
 
-@pytest.mark.parametrize("extension", ["", ".gz", ".bz2", ".xz"])
+@pytest.mark.parametrize("extension", compression_extensions)
 def test_read_taxrank_url(extension: str) -> None:
     """
-    Test reading the taxrank ontology OBO file from paths. Includes reading
-    compressed paths.
+    Test reading the taxrank ontology OBO file from URLs,
+    including compressed URLs.
     """
-    url = "https://github.com/dhimmel/obonet/raw/main/tests/data/taxrank.obo"
-    url += extension
+    url = (
+        f"https://github.com/dhimmel/obonet/raw/main/tests/data/taxrank.obo{extension}"
+    )
     taxrank = obonet.read_obo(url)
     assert len(taxrank) == 61
 
 
 def test_read_brenda_subset() -> None:
     """
-    Test reading a subset of the BrendaTissue.obo file. This file does not set
-    the ontology tag. See <https://github.com/dhimmel/obonet/issues/10>.
+    Test reading a subset of the BrendaTissue.obo file.
+    This file does not set the ontology tag,
+    see <https://github.com/dhimmel/obonet/issues/10>.
     It also contains some unicode characters that should fail if not read as utf-8,
     see <https://github.com/dhimmel/obonet/issues/27>.
     """
@@ -70,111 +87,103 @@ def test_read_obo(ontology: str) -> None:
     assert graph
 
 
-def test_parse_tag_line_newline_agnostic() -> None:
-    for line in ["saved-by: vw", "saved-by: vw\n"]:
-        tag_line = parse_tag_line(line)
-        assert tag_line.tag == "saved-by"
-        assert tag_line.value == "vw"
-        assert tag_line.trailing_modifier is None
-        assert tag_line.comment is None
-
-
-def test_parse_tag_line_with_tag_and_value() -> None:
-    line = 'synonym: "ovarian ring canal" NARROW []\n'
-    tag_line = parse_tag_line(line)
-    assert tag_line.tag == "synonym"
-    assert tag_line.value == '"ovarian ring canal" NARROW []'
-    assert tag_line.trailing_modifier is None
-    assert tag_line.comment is None
-
-
-def test_parse_tag_line_with_tag_value_and_comment() -> None:
-    line = "is_a: GO:0005102 ! receptor binding\n"
-    tag_line = parse_tag_line(line)
-    assert tag_line.tag == "is_a"
-    assert tag_line.value == "GO:0005102"
-    assert tag_line.trailing_modifier is None
-    assert tag_line.comment == "receptor binding"
-
-
-def test_parse_tag_line_with_tag_value_and_trailing_modifier() -> None:
-    line = 'xref: UMLS:C0226369 {source="ncithesaurus:Obturator_Artery"}\n'
-    tag_line = parse_tag_line(line)
-    assert tag_line.tag == "xref"
-    assert tag_line.value == "UMLS:C0226369"
-    assert tag_line.trailing_modifier == 'source="ncithesaurus:Obturator_Artery"'
-    assert tag_line.comment is None
-
-
-def test_parse_tag_line_with_tag_value_trailing_modifier_and_comment() -> None:
-    line = 'xref: UMLS:C0022131 {source="ncithesaurus:Islet_of_Langerhans"} ! Islets of Langerhans\n'
-    tag_line = parse_tag_line(line)
-    assert tag_line.tag == "xref"
-    assert tag_line.value == "UMLS:C0022131"
-    assert tag_line.trailing_modifier == 'source="ncithesaurus:Islet_of_Langerhans"'
-    assert tag_line.comment == "Islets of Langerhans"
-
-
-def test_parse_tag_line_backslashed_exclamation() -> None:
-    line = "synonym: not a real example \\!\n"
-    tag_line = parse_tag_line(line)
-    assert tag_line.tag == "synonym"
-    assert tag_line.value == r"not a real example \!"
-
-
-def test_parse_tag_line_curly_braces() -> None:
-    """Test that we can handle curly braces inside tag lines"""
-    line = 'synonym: "10*3.{copies}/mL" EXACT [] {http://purl.obolibrary.org/something="AB"}'
-    tag_line = parse_tag_line(line)
-    assert tag_line.tag == "synonym"
-    assert tag_line.value == '"10*3.{copies}/mL" EXACT []'
-    assert tag_line.trailing_modifier
-
-
-def test_parse_tag_line_exclamation_in_quotes() -> None:
-    """Test that unescaped '!' inside quoted strings is not parsed as a comment."""
-    line = (
-        'def: "q towards e2 if and only if q is a relational quality such that '
-        'q inheres-in some e, and e != e2 and q is dependent on e2" []'
-    )
-    tag_line = parse_tag_line(line)
-    assert tag_line.tag == "def"
-    assert tag_line.value == (
-        '"q towards e2 if and only if q is a relational quality such that '
-        'q inheres-in some e, and e != e2 and q is dependent on e2" []'
-    )
-    assert tag_line.trailing_modifier is None
-    assert tag_line.comment is None
-
-    line_with_comment = (
-        'def: "value with \\"quoted !\\" and e != e2" [PMID:1] '
-        '{source="a ! b"} ! real comment\n'
-    )
-    tag_line = parse_tag_line(line_with_comment)
-    assert tag_line.tag == "def"
-    assert tag_line.value == '"value with \\"quoted !\\" and e != e2" [PMID:1]'
-    assert tag_line.trailing_modifier == 'source="a ! b"'
-    assert tag_line.comment == "real comment"
-
-
-def test_parse_tag_line_escaped_quote_outside_quotes() -> None:
-    """Test that an escaped quote does not open a quoted string."""
-    tag_line = parse_tag_line('name: 5\\" tube ! see "drawing"\n')
-    assert tag_line.value == '5\\" tube'
-    assert tag_line.comment == 'see "drawing"'
-
-
-def test_parse_tag_line_multiple_spaces_before_modifier_or_comment() -> None:
-    tag_line = parse_tag_line("is_a: GO:0005102  ! receptor binding\n")
-    assert tag_line.value == "GO:0005102"
-    assert tag_line.comment == "receptor binding"
-
-    tag_line = parse_tag_line(
-        'xref: UMLS:C0022131  {source="foo"}  ! Islets of Langerhans\n'
-    )
-    assert tag_line.value == "UMLS:C0022131"
-    assert tag_line.trailing_modifier == 'source="foo"'
-    assert tag_line.comment == "Islets of Langerhans"
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        pytest.param(
+            "saved-by: vw",
+            TagLine("saved-by", "vw", None, None),
+            id="no-newline",
+        ),
+        pytest.param(
+            "saved-by: vw\n",
+            TagLine("saved-by", "vw", None, None),
+            id="newline",
+        ),
+        pytest.param(
+            'synonym: "ovarian ring canal" NARROW []\n',
+            TagLine("synonym", '"ovarian ring canal" NARROW []', None, None),
+            id="tag-and-value",
+        ),
+        pytest.param(
+            "is_a: GO:0005102 ! receptor binding\n",
+            TagLine("is_a", "GO:0005102", None, "receptor binding"),
+            id="comment",
+        ),
+        pytest.param(
+            'xref: UMLS:C0226369 {source="ncithesaurus:Obturator_Artery"}\n',
+            TagLine(
+                "xref", "UMLS:C0226369", 'source="ncithesaurus:Obturator_Artery"', None
+            ),
+            id="trailing-modifier",
+        ),
+        pytest.param(
+            'xref: UMLS:C0022131 {source="ncithesaurus:Islet_of_Langerhans"} ! Islets of Langerhans\n',
+            TagLine(
+                "xref",
+                "UMLS:C0022131",
+                'source="ncithesaurus:Islet_of_Langerhans"',
+                "Islets of Langerhans",
+            ),
+            id="trailing-modifier-and-comment",
+        ),
+        pytest.param(
+            "synonym: not a real example \\!\n",
+            TagLine("synonym", r"not a real example \!", None, None),
+            id="backslashed-exclamation",
+        ),
+        pytest.param(
+            'synonym: "10*3.{copies}/mL" EXACT [] {http://purl.obolibrary.org/something="AB"}',
+            TagLine(
+                "synonym",
+                '"10*3.{copies}/mL" EXACT []',
+                'http://purl.obolibrary.org/something="AB"',
+                None,
+            ),
+            id="curly-braces-in-value",
+        ),
+        pytest.param(
+            'def: "q towards e2 if and only if q is a relational quality such that '
+            'q inheres-in some e, and e != e2 and q is dependent on e2" []',
+            TagLine(
+                "def",
+                '"q towards e2 if and only if q is a relational quality such that '
+                'q inheres-in some e, and e != e2 and q is dependent on e2" []',
+                None,
+                None,
+            ),
+            id="exclamation-in-quotes",
+        ),
+        pytest.param(
+            'def: "value with \\"quoted !\\" and e != e2" [PMID:1] '
+            '{source="a ! b"} ! real comment\n',
+            TagLine(
+                "def",
+                '"value with \\"quoted !\\" and e != e2" [PMID:1]',
+                'source="a ! b"',
+                "real comment",
+            ),
+            id="exclamation-in-quotes-with-comment",
+        ),
+        pytest.param(
+            'name: 5\\" tube ! see "drawing"\n',
+            TagLine("name", '5\\" tube', None, 'see "drawing"'),
+            id="escaped-quote-outside-quotes",
+        ),
+        pytest.param(
+            "is_a: GO:0005102  ! receptor binding\n",
+            TagLine("is_a", "GO:0005102", None, "receptor binding"),
+            id="multiple-spaces-before-comment",
+        ),
+        pytest.param(
+            'xref: UMLS:C0022131  {source="foo"}  ! Islets of Langerhans\n',
+            TagLine("xref", "UMLS:C0022131", 'source="foo"', "Islets of Langerhans"),
+            id="multiple-spaces-before-modifier-and-comment",
+        ),
+    ],
+)
+def test_parse_tag_line(line: str, expected: TagLine) -> None:
+    assert parse_tag_line(line) == expected
 
 
 def test_parse_stanza_with_clauses() -> None:
@@ -267,7 +276,7 @@ def test_read_obo_with_clauses() -> None:
 
 
 def test_ignore_obsolete_nodes() -> None:
-    """Quick verification that the change doesn't break anything"""
+    """Test that obsolete terms are excluded by default."""
     path = data_dir.joinpath("brenda-subset.obo")
     brenda = obonet.read_obo(path)
     nodes = brenda.nodes(data=True)
@@ -275,7 +284,7 @@ def test_ignore_obsolete_nodes() -> None:
 
 
 def test_presence_of_obsolete_nodes() -> None:
-    """Test that we did, indeed, capture those obsolete entries"""
+    """Test that obsolete terms are included when `ignore_obsolete=False`."""
     path = data_dir.joinpath("brenda-subset.obo")
     brenda = obonet.read_obo(path, ignore_obsolete=False)
     nodes = brenda.nodes(data=True)
