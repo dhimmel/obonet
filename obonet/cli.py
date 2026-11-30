@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import pathlib
 import sys
 from collections.abc import Sequence
 
@@ -51,8 +52,7 @@ def write_json(data: object, output: str | None, indent: int) -> None:
         sys.stdout.write(text)
         return
 
-    with open(output, "w", encoding="utf-8") as write_file:
-        write_file.write(text)
+    pathlib.Path(output).write_text(text, encoding="utf-8")
 
 
 def main(argv: Sequence[str] | None = None) -> None:

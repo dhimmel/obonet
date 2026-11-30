@@ -1,15 +1,13 @@
-import os
 import pathlib
 from typing import Any
 
 from obonet.cli import main
 
-directory = os.path.dirname(os.path.abspath(__file__))
+taxrank_path = str(pathlib.Path(__file__).parent.joinpath("data", "taxrank.obo"))
 
 
 def test_cli_stdout(capsys: Any) -> None:
-    path = os.path.join(directory, "data", "taxrank.obo")
-    main([path, "--include-clauses"])
+    main([taxrank_path, "--include-clauses"])
     captured = capsys.readouterr()
     assert '"directed": true' in captured.out
     assert '"multigraph": true' in captured.out
@@ -19,9 +17,8 @@ def test_cli_stdout(capsys: Any) -> None:
 
 
 def test_cli_output_file(tmp_path: pathlib.Path) -> None:
-    path = os.path.join(directory, "data", "taxrank.obo")
     output = tmp_path / "taxrank.json"
-    main([path, "--output", str(output), "--indent", "0"])
+    main([taxrank_path, "--output", str(output), "--indent", "0"])
     text = output.read_text()
     assert '"directed": true' in text
     assert '"TAXRANK:0000060"' in text

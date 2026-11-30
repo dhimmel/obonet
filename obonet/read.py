@@ -113,7 +113,7 @@ def get_sections(
             )
             instances.append(instance)
         else:
-            stanza_lines = [stanza_type_line] + stanza_lines
+            stanza_lines = [stanza_type_line, *stanza_lines]
             header = parse_stanza(
                 stanza_lines, header_tag_singularity, include_clauses=include_clauses
             )
