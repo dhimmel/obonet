@@ -1,4 +1,3 @@
-import os
 import pathlib
 
 import pytest
@@ -6,15 +5,14 @@ import pytest
 import obonet
 from obonet.read import parse_stanza, parse_tag_line, term_tag_singularity
 
-directory = os.path.dirname(os.path.abspath(__file__))
+data_dir = pathlib.Path(__file__).parent.joinpath("data")
 
 
 def test_read_taxrank_file() -> None:
     """
     Test reading the taxrank ontology OBO file.
     """
-    path = os.path.join(directory, "data", "taxrank.obo")
-    with open(path) as read_file:
+    with data_dir.joinpath("taxrank.obo").open() as read_file:
         taxrank = obonet.read_obo(read_file)
     assert len(taxrank) == 61
     assert taxrank.nodes["TAXRANK:0000001"]["name"] == "phylum"
@@ -28,11 +26,9 @@ def test_read_taxrank_path(extension: str, pathlike: bool) -> None:
     Test reading the taxrank ontology OBO file from paths. Includes reading
     compressed paths.
     """
-    path: str | pathlib.Path = os.path.join(
-        directory, "data", "taxrank.obo" + extension
-    )
-    if pathlike:
-        path = pathlib.Path(path)
+    path: str | pathlib.Path = data_dir.joinpath(f"taxrank.obo{extension}")
+    if not pathlike:
+        path = str(path)
     taxrank = obonet.read_obo(path)
     assert len(taxrank) == 61
 
@@ -56,7 +52,7 @@ def test_read_brenda_subset() -> None:
     It also contains some unicode characters that should fail if not read as utf-8,
     see <https://github.com/dhimmel/obonet/issues/27>.
     """
-    path = os.path.join(directory, "data", "brenda-subset.obo")
+    path = data_dir.joinpath("brenda-subset.obo")
     brenda = obonet.read_obo(path)
     assert len(brenda) == 1
     assert "name" not in brenda.graph
@@ -111,7 +107,7 @@ def test_parse_tag_line_with_tag_value_and_trailing_modifier() -> None:
 
 
 def test_parse_tag_line_with_tag_value_trailing_modifier_and_comment() -> None:
-    line = 'xref: UMLS:C0022131 {source="ncithesaurus:Islet_of_Langerhans"} ! Islets of Langerhans\n'  # noqa: E501
+    line = 'xref: UMLS:C0022131 {source="ncithesaurus:Islet_of_Langerhans"} ! Islets of Langerhans\n'
     tag_line = parse_tag_line(line)
     assert tag_line.tag == "xref"
     assert tag_line.value == "UMLS:C0022131"
@@ -226,7 +222,7 @@ def test_parse_stanza_with_clauses() -> None:
 
 
 def test_read_obo_with_clauses() -> None:
-    path = os.path.join(directory, "data", "taxrank.obo")
+    path = data_dir.joinpath("taxrank.obo")
     taxrank = obonet.read_obo(path)
     assert "_clauses" not in taxrank.graph
     assert "_clauses" not in taxrank.graph["typedefs"][0]
@@ -272,7 +268,7 @@ def test_read_obo_with_clauses() -> None:
 
 def test_ignore_obsolete_nodes() -> None:
     """Quick verification that the change doesn't break anything"""
-    path = os.path.join(directory, "data", "brenda-subset.obo")
+    path = data_dir.joinpath("brenda-subset.obo")
     brenda = obonet.read_obo(path)
     nodes = brenda.nodes(data=True)
     assert "BTO:0000311" not in nodes
@@ -280,7 +276,7 @@ def test_ignore_obsolete_nodes() -> None:
 
 def test_presence_of_obsolete_nodes() -> None:
     """Test that we did, indeed, capture those obsolete entries"""
-    path = os.path.join(directory, "data", "brenda-subset.obo")
+    path = data_dir.joinpath("brenda-subset.obo")
     brenda = obonet.read_obo(path, ignore_obsolete=False)
     nodes = brenda.nodes(data=True)
     assert "BTO:0000311" in nodes

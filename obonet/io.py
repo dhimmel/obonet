@@ -48,9 +48,8 @@ def open_read_file(path: PathType, encoding: str | None = None) -> TextIO:
             logging.info(f"Will decode content from {path} using {encoding} charset.")
             text = content.decode(encoding)
             return io.StringIO(text)
-        else:
-            compressed_bytes = io.BytesIO(content)
-            return opener(compressed_bytes, "rt", encoding=encoding)
+        compressed_bytes = io.BytesIO(content)
+        return opener(compressed_bytes, "rt", encoding=encoding)
 
     # Read from file
     return opener(path, "rt", encoding=encoding)
