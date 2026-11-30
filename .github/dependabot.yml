@@ -1,0 +1,15 @@
+# Dependabot updates only GitHub Actions.
+# Python dependencies use lower bounds and are tested at their latest and lowest versions in CI.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week after a release so compromised or broken versions are likely caught first.
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
