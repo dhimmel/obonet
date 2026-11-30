@@ -18,16 +18,14 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - name: Install Python
-      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+    - name: Set up uv
+      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       with:
-        python-version: '3.14'
-    - name: Install dependencies
-      run: |
-        pip install --upgrade pip
-        pip install build wheel
+        python-version: "3.15"
+        # avoid restoring a cache that could poison the published build
+        enable-cache: false
     - name: Build package
-      run: python -m build --sdist --wheel --outdir=dist
+      run: uv build
     - name: Deploy package
       if: '!github.event.repository.fork'
       uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

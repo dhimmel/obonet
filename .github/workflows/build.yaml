@@ -31,6 +31,14 @@ jobs:
       uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
     - name: Install dependencies
       run: uv sync
+    - name: Cache prek
+      if: matrix.python-version == '3.15'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/prek
+        key: ${{ runner.os }}-prek-${{ hashFiles('.pre-commit-config.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-prek-
     - name: Run prek
       if: matrix.python-version == '3.15'
       run: uv run --no-sync prek run --all-files --show-diff-on-failure --color=always
