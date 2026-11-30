@@ -125,13 +125,15 @@ def get_sections(
 tag_line_pattern = re.compile(
     r"""^
     (?P<tag>.+?):\s*             # tag and separator
-    (?P<value>.*?)               # value: match anything (non-greedy)
-    (?:\s                        # optional trailing modifier
+    (?P<value>                   # value: match anything (non-greedy),
+        (?:"(?:[^"\\]|\\.)*"|\\.|.)*?  # consuming "quoted strings" and
+    )                            # escapes whole, so '!' and '{' in them are kept
+    (?:\s+                       # optional trailing modifier
         (?P<trailing_modifier>
             (?<!\\)\{[^{}]*\}    # match unescaped {...}
         )
     )?
-    (?:\s
+    (?:\s+
         (?P<comment>            # optional comment
             (?<!\\)![^\n]*      # match unescaped ! followed by any characters
         )
