@@ -3,16 +3,13 @@ on:
   release:
     types:
     - published
+permissions: {}
 jobs:
-  release:
-    name: Create release
+  build:
+    # separate from publish so build dependencies never run with publishing rights
     runs-on: ubuntu-latest
-    environment:
-      name: pypi
-      url: https://pypi.org/project/obonet/
     permissions:
       contents: read
-      id-token: write
     steps:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,6 +23,26 @@ jobs:
         enable-cache: false
     - name: Build package
       run: uv build
-    - name: Deploy package
-      if: '!github.event.repository.fork'
+    - name: Upload distributions
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: dist
+        path: dist/
+        if-no-files-found: error
+  publish:
+    needs: build
+    if: '!github.event.repository.fork'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/obonet/
+    permissions:
+      id-token: write
+    steps:
+    - name: Download distributions
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: dist
+        path: dist/
+    - name: Publish to PyPI
       uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
