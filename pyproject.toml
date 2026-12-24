@@ -44,9 +44,9 @@ obonet = "obonet.cli:main"
 
 [dependency-groups]
 dev = [
-    "mypy==2.4.1",
     "prek>=0.5.12",
     "pytest>=9.2",
+    "ty==1.5.0",
     "types-networkx",
 ]
 
@@ -62,6 +62,7 @@ line-length = 88
 
 [tool.ruff.lint]
 select = [
+    "ANN",  # annotations on every function
     "B",  # flake8-bugbear
     "C",  # flake8-comprehensions
     "C90",  # mccabe
@@ -109,6 +110,22 @@ strict = true
 testpaths = ["tests"]
 filterwarnings = ["error"]
 
-[tool.mypy]
-python_version = "3.11"
-strict = true
+[tool.ty.src]
+# the notebook looks up names that can be missing, which strict types reject
+exclude = ["examples/*.ipynb"]
+
+[tool.ty.terminal]
+error-on-warning = true
+
+# Opt-in rules that are off by default.
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+disjoint-cast = "error"
+division-by-zero = "error"
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+possibly-unresolved-reference = "error"
+unsound-return = "error"
+unsupported-dynamic-base = "error"

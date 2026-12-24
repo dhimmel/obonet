@@ -29,10 +29,10 @@ repos:
         args: [--fix=safe]
   - repo: local
     hooks:
-      - id: mypy
-        name: mypy
-        entry: uv run --no-sync mypy
+      - id: ty
+        name: ty
+        entry: uv run --no-sync ty check
         language: system
-        types_or: [python, pyi]
+        types_or: [python, pyi, toml]
         require_serial: true
-        pass_filenames: true
+        pass_filenames: false
