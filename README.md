@@ -81,7 +81,7 @@ In an environment where `obonet` is installed, `python -m obonet` runs the same 
 ## Comparison
 
 This package specializes in reading OBO files into a `networkx.MultiDiGraph`.
-A more general ontology-to-NetworkX reader is available in the Python [nxontology package](https://github.com/related-sciences/nxontology) via the `nxontology.imports.pronto_to_multidigraph` function.
+A more general ontology-to-NetworkX reader is available in the Python [nxontology package](https://github.com/dhimmel/nxontology) via the `nxontology.imports.pronto_to_multidigraph` function.
 This function takes a `pronto.Ontology` object,
 which can be loaded from an OBO file, OBO Graphs JSON file, or Ontology Web Language 2 RDF/XML file (OWL).
 Using `pronto_to_multidigraph` allows creating a MultiDiGraph similar to the created by `obonet`,
