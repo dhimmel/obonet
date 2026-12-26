@@ -1,4 +1,6 @@
+import io
 import pathlib
+import textwrap
 from collections.abc import Callable
 
 import pytest
@@ -291,3 +293,30 @@ def test_presence_of_obsolete_nodes() -> None:
     assert "BTO:0000311" in nodes
     node = nodes["BTO:0000311"]
     assert node["is_obsolete"] == "true"
+
+
+def test_comment_lines_anywhere() -> None:
+    """
+    Whole-line comments ("!") are allowed anywhere: as standalone blocks,
+    immediately before a stanza, and at the end of the file.
+    """
+    obo = textwrap.dedent(
+        """\
+        format-version: 1.2
+        ontology: foo
+
+        ! a standalone comment block
+
+        ! a comment immediately before a stanza
+        [Term]
+        id: A
+        name: example
+
+        ! trailing comment
+        """
+    )
+    graph = obonet.read_obo(io.StringIO(obo))
+    assert graph.graph["format-version"] == "1.2"
+    assert graph.graph["ontology"] == "foo"
+    assert list(graph) == ["A"]
+    assert graph.nodes["A"] == {"name": "example"}
