@@ -1,5 +1,6 @@
 import io
 import pathlib
+import textwrap
 from collections.abc import Callable
 
 import pytest
@@ -294,24 +295,28 @@ def test_presence_of_obsolete_nodes() -> None:
     assert node["is_obsolete"] == "true"
 
 
-def test_comment_only_block_does_not_clobber_header() -> None:
+def test_comment_lines_anywhere() -> None:
     """
-    A block of comment lines (starting with "!") separated by blank lines
-    is not a stanza and must not replace the parsed header.
+    Whole-line comments ("!") are allowed anywhere: as standalone blocks,
+    immediately before a stanza, and at the end of the file.
     """
-    obo = io.StringIO(
-        "format-version: 1.2\n"
-        "ontology: foo\n"
-        "\n"
-        "! a comment between header and first stanza\n"
-        "\n"
-        "[Term]\n"
-        "id: A\n"
-        "\n"
-        "! trailing comment\n"
+    obo = textwrap.dedent(
+        """\
+        format-version: 1.2
+        ontology: foo
+
+        ! a standalone comment block
+
+        ! a comment immediately before a stanza
+        [Term]
+        id: A
+        name: example
+
+        ! trailing comment
+        """
     )
-    graph = obonet.read_obo(obo)
+    graph = obonet.read_obo(io.StringIO(obo))
     assert graph.graph["format-version"] == "1.2"
     assert graph.graph["ontology"] == "foo"
-    assert graph.graph["name"] == "foo"
     assert list(graph) == ["A"]
+    assert graph.nodes["A"] == {"name": "example"}

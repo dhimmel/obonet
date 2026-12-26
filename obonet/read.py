@@ -93,16 +93,14 @@ def get_sections(
     """
     typedefs, terms, instances = [], [], []
     header = None
+    # whole-line comments are allowed anywhere in the file (inline "!" comments
+    # are handled by parse_tag_line)
+    lines = (line for line in lines if not line.startswith("!"))
     groups = itertools.groupby(lines, lambda line: line.strip() == "")
     for is_blank, stanza_lines_iter in groups:
         if is_blank:
             continue
         stanza_type_line, *stanza_lines = stanza_lines_iter
-        if stanza_type_line.startswith("!") and all(
-            line.startswith("!") for line in stanza_lines
-        ):
-            # comment-only block: not a stanza, so it must not replace the header
-            continue
         if stanza_type_line.startswith("[Typedef]"):
             typedef = parse_stanza(
                 stanza_lines, typedef_tag_singularity, include_clauses=include_clauses
