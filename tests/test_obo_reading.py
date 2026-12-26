@@ -1,3 +1,4 @@
+import io
 import pathlib
 from collections.abc import Callable
 
@@ -291,3 +292,26 @@ def test_presence_of_obsolete_nodes() -> None:
     assert "BTO:0000311" in nodes
     node = nodes["BTO:0000311"]
     assert node["is_obsolete"] == "true"
+
+
+def test_comment_only_block_does_not_clobber_header() -> None:
+    """
+    A block of comment lines (starting with "!") separated by blank lines
+    is not a stanza and must not replace the parsed header.
+    """
+    obo = io.StringIO(
+        "format-version: 1.2\n"
+        "ontology: foo\n"
+        "\n"
+        "! a comment between header and first stanza\n"
+        "\n"
+        "[Term]\n"
+        "id: A\n"
+        "\n"
+        "! trailing comment\n"
+    )
+    graph = obonet.read_obo(obo)
+    assert graph.graph["format-version"] == "1.2"
+    assert graph.graph["ontology"] == "foo"
+    assert graph.graph["name"] == "foo"
+    assert list(graph) == ["A"]
