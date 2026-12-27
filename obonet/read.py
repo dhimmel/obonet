@@ -93,6 +93,9 @@ def get_sections(
     """
     typedefs, terms, instances = [], [], []
     header = None
+    # whole-line comments are allowed anywhere in the file (inline "!" comments
+    # are handled by parse_tag_line)
+    lines = (line for line in lines if not line.startswith("!"))
     groups = itertools.groupby(lines, lambda line: line.strip() == "")
     for is_blank, stanza_lines_iter in groups:
         if is_blank:
