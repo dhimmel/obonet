@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import itertools
 import logging
 import re
 from collections.abc import Iterator
@@ -84,6 +83,24 @@ class OboSections(NamedTuple):
     header: dict[str, Any]
 
 
+def split_stanzas(lines: Iterator[str]) -> Iterator[list[str]]:
+    """
+    Yield the lines of the header (if any) and then of each stanza.
+    Blank lines and whole-line comments are allowed anywhere in the file and ignored
+    (inline "!" comments are handled by parse_tag_line).
+    """
+    stanza_lines: list[str] = []
+    for line in lines:
+        if line.startswith("!") or not line.strip():
+            continue
+        if stanza_lines and line.startswith(("[Typedef]", "[Term]", "[Instance]")):
+            yield stanza_lines
+            stanza_lines = []
+        stanza_lines.append(line)
+    if stanza_lines:
+        yield stanza_lines
+
+
 def get_sections(
     lines: Iterator[str],
     include_clauses: bool = False,
@@ -93,14 +110,7 @@ def get_sections(
     """
     typedefs, terms, instances = [], [], []
     header = None
-    # whole-line comments are allowed anywhere in the file (inline "!" comments
-    # are handled by parse_tag_line)
-    lines = (line for line in lines if not line.startswith("!"))
-    groups = itertools.groupby(lines, lambda line: line.strip() == "")
-    for is_blank, stanza_lines_iter in groups:
-        if is_blank:
-            continue
-        stanza_type_line, *stanza_lines = stanza_lines_iter
+    for stanza_type_line, *stanza_lines in split_stanzas(lines):
         if stanza_type_line.startswith("[Typedef]"):
             typedef = parse_stanza(
                 stanza_lines, typedef_tag_singularity, include_clauses=include_clauses
@@ -117,9 +127,9 @@ def get_sections(
             )
             instances.append(instance)
         else:
-            stanza_lines = [stanza_type_line, *stanza_lines]
+            header_lines = [stanza_type_line, *stanza_lines]
             header = parse_stanza(
-                stanza_lines, header_tag_singularity, include_clauses=include_clauses
+                header_lines, header_tag_singularity, include_clauses=include_clauses
             )
     if header is None:
         logger.warning("got no header information")
