@@ -320,3 +320,29 @@ def test_comment_lines_anywhere() -> None:
     assert graph.graph["ontology"] == "foo"
     assert list(graph) == ["A"]
     assert graph.nodes["A"] == {"name": "example"}
+
+
+def test_blank_lines_ignored() -> None:
+    """
+    Blank lines do not end the header or a stanza,
+    and are not required before a stanza.
+    """
+    obo = textwrap.dedent(
+        """\
+        format-version: 1.4
+
+        ontology: foo
+        [Term]
+        id: A
+
+        name: example
+        [Typedef]
+        id: part_of
+
+        """
+    )
+    graph = obonet.read_obo(io.StringIO(obo))
+    assert graph.graph["format-version"] == "1.4"
+    assert graph.graph["ontology"] == "foo"
+    assert graph.graph["typedefs"] == [{"id": "part_of"}]
+    assert dict(graph.nodes(data=True)) == {"A": {"name": "example"}}
